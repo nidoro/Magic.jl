@@ -1253,7 +1253,9 @@ function expander(
     @push column(fill_width=fill_width, show_border=show_border, gap=gap, attributes=Dict("class" => "mg-expander"))
         row(fill_width=true, align_items="center", justify_content="space-between", attributes=Dict("class" => "mg-expander-label dd-button", "data-mg-initial-state" => initial_state), css=label_css) do
             html("div", inline_markdown_to_html(label))
-            icon("material/keyboard_arrow_down", size="1.5em")
+            # The chevron is identified by a class, so the front-end doesn't
+            # confuse it with icons in the label
+            html("mg-icon", "", attributes=Dict("mg-icon" => "material/keyboard_arrow_down", "class" => "mg-expander-chevron"), css=Dict("font-size" => "1.5em"))
         end
 
         result = column(inner_func, fill_width=true)

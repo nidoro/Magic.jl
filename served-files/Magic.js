@@ -847,7 +847,7 @@ function createAppElement(parent, props, fragmentId) {
                 }
 
                 parent.classList.toggle("mg-expanded");
-                const icon = elem.querySelector("mg-icon");
+                const icon = elem.querySelector(".mg-expander-chevron");
 
                 parent.style.setProperty("--expander-height", getComputedStyle(parent).height);
 
@@ -872,17 +872,17 @@ function createAppElement(parent, props, fragmentId) {
 
             // Ids are positions in the layout, so the old element at this id
             // can be something else when the page's structure changed
-            if (oldElem && oldElem.classList.contains("mg-expander") && oldElem.querySelector("mg-icon")) {
+            if (oldElem && oldElem.classList.contains("mg-expander") && oldElem.querySelector(".mg-expander-chevron")) {
                 const computedStyle = getComputedStyle(oldElem);
                 oldTargetHeight = computedStyle.getPropertyValue("--expander-height");
-                const icon = oldElem.querySelector("mg-icon");
+                const icon = oldElem.querySelector(".mg-expander-chevron");
                 icon.setAttribute("dd-reconnecting", "");
                 oldState = oldElem.classList.contains("mg-expanded");
             }
 
             requestAnimationFrame(() => {
                 const label = elem.querySelector(".mg-expander-label");
-                const icon = label.querySelector("mg-icon");
+                const icon = label.querySelector(".mg-expander-chevron");
                 if (oldTargetHeight == null) {
                     if (label.getAttribute("data-mg-initial-state") == "closed") {
                         elem.style.setProperty("--expander-height", getComputedStyle(label).height);
