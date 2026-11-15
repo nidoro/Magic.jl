@@ -2459,6 +2459,28 @@ function commonmark_parser()
     return parser
 end
 
+# Parser for inline Markdown, such as the label of an expander. Block rules are
+# disabled, so block syntax like "1. Introduction" or "# Title" is kept as
+# literal text instead of becoming a list or a heading.
+function commonmark_inline_parser()::CommonMark.Parser
+    parser = CommonMark.Parser()
+    CommonMark.disable!(parser, [AtxHeadingRule(), SetextHeadingRule(), ListItemRule(),
+                                 BlockQuoteRule(), ThematicBreakRule(), FencedCodeBlockRule(),
+                                 IndentedCodeBlockRule(), HtmlBlockRule()])
+    return parser
+end
+
+function inline_markdown_to_html(text::AbstractString)::String
+    result = strip(CommonMark.html(commonmark_inline_parser()(text)))
+
+    # Remove the paragraph wrapper, so the result can be placed inline
+    if startswith(result, "<p>") && endswith(result, "</p>")
+        result = result[4:end-4]
+    end
+
+    return String(result)
+end
+
 """
 # markdown
 

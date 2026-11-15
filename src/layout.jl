@@ -1196,7 +1196,7 @@ function expander(
  Argument                  | Description
 :------------------------- |:-------------
  `inner_func`              | A do-block `Function` defining the content of the expander: <pre>expander("Click to Expand") do<br/>  # expander content<br/>end</pre>If omitted, the expander is created empty, and content can be added to the returned container.
- `label`                   | A `String` displayed in the clickable label of the expander. It can contain HTML.
+ `label`                   | A `String` displayed in the clickable label of the expander. It supports inline Markdown (bold, italics, inline code, links and images) and HTML. Block Markdown, such as lists and headings, is displayed as plain text. Use a backslash to display a Markdown character literally, e.g. `\\*`.
  `initial_state`           | A `String` specifying the initial state of the expander: `"closed"` (default) or `"expanded"`.
  `fill_width`              | A `Bool` indicating whether the expander should expand to fill the available horizontal space. Default: `false`.
  `show_border`             | A `Bool`. If `true`, a border is displayed around the expander. Default: `false`.
@@ -1252,7 +1252,7 @@ function expander(
 
     @push column(fill_width=fill_width, show_border=show_border, gap=gap, attributes=Dict("class" => "mg-expander"))
         row(fill_width=true, align_items="center", justify_content="space-between", attributes=Dict("class" => "mg-expander-label dd-button", "data-mg-initial-state" => initial_state), css=label_css) do
-            html("div", label)
+            html("div", inline_markdown_to_html(label))
             icon("material/keyboard_arrow_down", size="1.5em")
         end
 

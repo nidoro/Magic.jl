@@ -111,3 +111,49 @@ end
         end
     end
 end
+
+@testset "expander(...) Markdown label" begin
+    @maybe_suppress @info """
+    ------------------------------------------------------------------
+    Test: expander(...) Markdown label
+    ------------------------------------------------------------------------
+    """
+
+    # Inline Markdown is converted to HTML, without a paragraph wrapper
+    @test Magic.inline_markdown_to_html("**bold**") == "<strong>bold</strong>"
+    @test Magic.inline_markdown_to_html("`code`") == "<code>code</code>"
+    @test Magic.inline_markdown_to_html("[Magic](https://github.com/nidoro/Magic.jl)") == "<a href=\"https://github.com/nidoro/Magic.jl\">Magic</a>"
+
+    # Block Markdown is kept as literal text
+    @test Magic.inline_markdown_to_html("1. Introduction") == "1. Introduction"
+    @test Magic.inline_markdown_to_html("# Title") == "# Title"
+    @test Magic.inline_markdown_to_html("- item") == "- item"
+
+    # Inline HTML passes through
+    @test Magic.inline_markdown_to_html("<b>bold</b>") == "<b>bold</b>"
+
+    # A backslash keeps a Markdown character literal
+    @test Magic.inline_markdown_to_html("a\\*b\\*") == "a*b*"
+
+    # Tests that don't throw exceptions
+    #--------------------------------------
+    tests = [
+        # Test that an expander with a Markdown label can be created
+        function ()
+            expander("**Click** to `expand`") do
+                text("Content")
+            end
+        end,
+
+        # Test that an expander with a Markdown label can be created without a do-block
+        function ()
+            expander("*Click* to expand")
+        end,
+    ]
+
+    @maybe_suppress begin
+        for test in tests
+            @test start_app(test, port=PORT, dev_mode=true, init_and_quit=true, rethrow_rerun_exceptions=true) == nothing
+        end
+    end
+end

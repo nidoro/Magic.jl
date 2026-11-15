@@ -2,6 +2,7 @@
 
 - New: `onchange` and `args` arguments on `text_input`, `number_input` and `slider` functions.
 - New: `args` argument on `color_picker` function.
+- New: `expander` label supports inline Markdown (bold, italics, inline code, links and images).
 - Bug-fix: progress bar width not following the size of its container when updated.
 - Bug-fix: only the last fragment updating when a job is bound to several fragments; the others stayed faded with stale content.
 - Bug-fix: scroll position jumping when a fragment is rerun, both in containers around the fragment and inside it.

@@ -840,6 +840,12 @@ function createAppElement(parent, props, fragmentId) {
         //------------------
         if (elem.classList.contains("mg-expander-label")) {
             elem.onclick = (event) => {
+                // A click on a link in the label follows the link without
+                // expanding or collapsing the expander.
+                if (event.target.closest("a")) {
+                    return;
+                }
+
                 parent.classList.toggle("mg-expanded");
                 const icon = elem.querySelector("mg-icon");
 
