@@ -2452,9 +2452,32 @@ function html(
     return create_html(top_container(), String(tag), String(inner_html), attributes, css)
 end
 
+# Markdown rule for material icons, written as ":material/icon_name:", like in
+# Streamlit. It produces the same element as `icon()`. Unknown icon names are
+# kept as literal text, as are icons in code spans or escaped with a backslash.
+struct MaterialIconRule end
+
+const RE_MATERIAL_ICON = r"^:material/([a-z0-9_]+):"
+
+function parse_material_icon(parser::CommonMark.InlineParser, block::CommonMark.Node)::Bool
+    m = match(RE_MATERIAL_ICON, parser)
+
+    if isnothing(m) || !haskey(MATERIAL_ICON_CODEPOINTS, m.captures[1])
+        return false
+    end
+
+    CommonMark.consume(parser, m)
+    node = CommonMark.Node(CommonMark.HtmlInline())
+    node.literal = "<mg-icon mg-icon=\"material/$(m.captures[1])\"></mg-icon>"
+    CommonMark.append_child(block, node)
+    return true
+end
+
+CommonMark.inline_rule(::MaterialIconRule) = CommonMark.Rule(parse_material_icon, 1, ":")
+
 function commonmark_parser()
     parser = CommonMark.Parser()
-    CommonMark.enable!(parser, [AutoIdentifierRule(), TableRule(), FootnoteRule(), AttributeRule()])
+    CommonMark.enable!(parser, [AutoIdentifierRule(), TableRule(), FootnoteRule(), AttributeRule(), MaterialIconRule()])
     # Add other rules you need, e.g. CommonMark.AutolinkRule(), CommonMark.StrikethroughRule()
     return parser
 end
@@ -2467,10 +2490,16 @@ function commonmark_inline_parser()::CommonMark.Parser
     CommonMark.disable!(parser, [AtxHeadingRule(), SetextHeadingRule(), ListItemRule(),
                                  BlockQuoteRule(), ThematicBreakRule(), FencedCodeBlockRule(),
                                  IndentedCodeBlockRule(), HtmlBlockRule()])
+    CommonMark.enable!(parser, MaterialIconRule())
     return parser
 end
 
 function inline_markdown_to_html(text::AbstractString)::String
+    # Collapse blank lines into a single line break. A blank line would start
+    # a new paragraph, splitting the text and any raw HTML around it, e.g.
+    # "<div>a\n\nb</div>" would become "<div>a</p>\n<p>b</div>".
+    text = replace(text, r"(\r?\n[ \t]*){2,}" => "\n")
+
     result = strip(CommonMark.html(commonmark_inline_parser()(text)))
 
     # Remove the paragraph wrapper, so the result can be placed inline
@@ -2488,7 +2517,8 @@ Renders Markdown content as HTML.
 
 The Markdown is parsed with [CommonMark.jl](https://github.com/MichaelHatherly/CommonMark.jl),
 with support for tables and footnotes. Headings are automatically given an `id`
-based on their text, so they can be linked to with a URL fragment.
+based on their text, so they can be linked to with a URL fragment. Material
+icons can be inserted with `:material/icon_name:`, e.g. `:material/thumb_up:`.
 
 ### Function Signature
 

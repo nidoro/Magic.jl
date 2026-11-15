@@ -135,6 +135,23 @@ end
     # A backslash keeps a Markdown character literal
     @test Magic.inline_markdown_to_html("a\\*b\\*") == "a*b*"
 
+    # Material icons are converted to the same element icon() creates
+    @test Magic.inline_markdown_to_html(":material/home: Home") == "<mg-icon mg-icon=\"material/home\"></mg-icon> Home"
+    @test Magic.inline_markdown_to_html("**:material/star: Star**") == "<strong><mg-icon mg-icon=\"material/star\"></mg-icon> Star</strong>"
+
+    # Unknown, escaped and code span icons, and other colons, are kept as text
+    @test Magic.inline_markdown_to_html(":material/not_an_icon_name:") == ":material/not_an_icon_name:"
+    @test Magic.inline_markdown_to_html("\\:material/home:") == ":material/home:"
+    @test Magic.inline_markdown_to_html("`:material/home:`") == "<code>:material/home:</code>"
+    @test Magic.inline_markdown_to_html("Time: 10:30") == "Time: 10:30"
+
+    # The parser used by markdown() also converts icons
+    @test occursin("<mg-icon mg-icon=\"material/home\"></mg-icon>", Magic.CommonMark.html(Magic.commonmark_parser()(":material/home: Home")))
+
+    # Blank lines are collapsed, so they don't split raw HTML into paragraphs
+    @test Magic.inline_markdown_to_html("<div>a\n\nb</div>") == "<div>a\nb</div>"
+    @test Magic.inline_markdown_to_html("a\n  \n\n**b**") == "a\n<strong>b</strong>"
+
     # Tests that don't throw exceptions
     #--------------------------------------
     tests = [
