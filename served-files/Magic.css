@@ -341,10 +341,6 @@ h6 { font-size: 1rem;    }
 
 :focus { outline: none }
 
-i.mg-material-icon {
-    font-family: "MaterialSymbolsOutlined";
-}
-
 input[type="color"] {
     display: block;
     border-radius: .5em;
@@ -378,11 +374,17 @@ input[type="color"]::-webkit-color-swatch {
 /* ICON */
 /* ICON */
 
-mg-icon, a.mg-header-link {
+/* Material Symbols glyphs are 1em squares, but the font's ascent and descent
+   add up to 1.2em, which would make an inline icon 1.2em tall. As an
+   inline-block with a line height of 1, the box matches the glyph. */
+mg-icon, a.mg-header-link, i.mg-material-icon {
     font-family: "MaterialSymbolsOutlined";
     font-style: normal;
+    display: inline-block;
     line-height: 1;
+    height: 1em;
     text-decoration: none !important;
+    vertical-align: middle;
 }
 
 a.mg-header-link {
@@ -612,7 +614,6 @@ dd-button.mg-button, dd-cycle-button.mg-button, a.mg-link {
 
 .mg-button mg-icon, .mg-link mg-icon {
     font-size: 1.2em;
-    line-height: 0.85;
 }
 
 .mg-sidebar .dd-button {
@@ -622,7 +623,6 @@ dd-button.mg-button, dd-cycle-button.mg-button, a.mg-link {
 .mg-button .mg-material-icon, .mg-link .mg-material-icon {
     font-style: normal;
     font-size: 1.2em;
-    line-height: 0.85;
 }
 
 .mg-button.mg-button-style-primary,
