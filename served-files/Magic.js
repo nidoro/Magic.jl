@@ -720,6 +720,30 @@ function createCode(code, css, showLineNumbers) {
     return elem;
 }
 
+// Height of a closed expander: its label plus the expander's own padding and
+// border, since every element uses box-sizing: border-box.
+function getClosedExpanderHeight(expander) {
+    const label = expander.querySelector(".mg-expander-label");
+    const style = getComputedStyle(expander);
+    const extra = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) +
+                  parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    return `${label.getBoundingClientRect().height + extra}px`;
+}
+
+function setExpanderChevron(expander, expanded) {
+    const icon = expander.querySelector(".mg-expander-chevron");
+    if (!icon) {
+        return;
+    }
+
+    // The attribute is what the icon shows when it is (re)connected
+    const iconId = expanded ? "material/keyboard_arrow_down" : "material/keyboard_arrow_right";
+    icon.setAttribute("mg-icon", iconId);
+    if (icon.setIcon) {
+        icon.setIcon(iconId);
+    }
+}
+
 function createAppElement(parent, props, fragmentId) {
     let newElements = [];
 
@@ -847,17 +871,18 @@ function createAppElement(parent, props, fragmentId) {
                 }
 
                 parent.classList.toggle("mg-expanded");
-                const icon = elem.querySelector(".mg-expander-chevron");
+                const expanded = parent.classList.contains("mg-expanded");
+                setExpanderChevron(parent, expanded);
 
+                // Start from the current height in pixels, since "auto" can't
+                // be animated
                 parent.style.setProperty("--expander-height", getComputedStyle(parent).height);
 
                 requestAnimationFrame(() => {
-                    if (parent.classList.contains("mg-expanded")) {
+                    if (expanded) {
                         parent.style.setProperty("--expander-height", `${parent.scrollHeight}px`);
-                        icon.setIcon("material/keyboard_arrow_down");
                     } else {
-                        parent.style.setProperty("--expander-height", getComputedStyle(elem).height);
-                        icon.setIcon("material/keyboard_arrow_right");
+                        parent.style.setProperty("--expander-height", getClosedExpanderHeight(parent));
                     }
                 });
             }
@@ -866,37 +891,47 @@ function createAppElement(parent, props, fragmentId) {
         // Expander
         //--------------
         if (elem.classList.contains("mg-expander")) {
+            // The state is decided now, and the expanded class set right
+            // away, so a rerun before the next frame (or in a background tab,
+            // where frames are paused) still finds the right state on this
+            // element. Ids are positions in the layout, so the old element at
+            // this id can be something else when the page's structure changed.
+            let expanded = null;
             oldElem = document.querySelector(`[data-mg-id="${props.id}"]`);
-            let oldTargetHeight = null;
-            let oldState = null;
 
-            // Ids are positions in the layout, so the old element at this id
-            // can be something else when the page's structure changed
             if (oldElem && oldElem.classList.contains("mg-expander") && oldElem.querySelector(".mg-expander-chevron")) {
-                const computedStyle = getComputedStyle(oldElem);
-                oldTargetHeight = computedStyle.getPropertyValue("--expander-height");
-                const icon = oldElem.querySelector(".mg-expander-chevron");
-                icon.setAttribute("dd-reconnecting", "");
-                oldState = oldElem.classList.contains("mg-expanded");
+                expanded = oldElem.classList.contains("mg-expanded");
+                oldElem.querySelector(".mg-expander-chevron").setAttribute("dd-reconnecting", "");
+            } else {
+                const labelProps = props.children.find((child) => child.attributes && "data-mg-initial-state" in child.attributes);
+                expanded = !labelProps || labelProps.attributes["data-mg-initial-state"] != "closed";
             }
 
-            requestAnimationFrame(() => {
+            if (expanded) {
+                elem.classList.add("mg-expanded");
+                elem.style.setProperty("--expander-height", "auto");
+            }
+
+            // The closed height depends on the label's size, which is only
+            // known once it is laid out, and can change later: when fonts
+            // load, when the label wraps, or when the expander goes from
+            // hidden to visible. Resize observations are delivered after
+            // layout and before paint, so the closed height is right in the
+            // first frame shown.
+            const resizeObserver = new ResizeObserver(() => {
+                if (!elem.classList.contains("mg-expanded")) {
+                    elem.style.setProperty("--expander-height", getClosedExpanderHeight(elem));
+                }
+            });
+
+            // Children are created right after this element, so the label
+            // exists by the time this microtask runs. A frame callback would
+            // also work, but frames are paused in background tabs.
+            queueMicrotask(() => {
                 const label = elem.querySelector(".mg-expander-label");
-                const icon = label.querySelector(".mg-expander-chevron");
-                if (oldTargetHeight == null) {
-                    if (label.getAttribute("data-mg-initial-state") == "closed") {
-                        elem.style.setProperty("--expander-height", getComputedStyle(label).height);
-                        icon.setIcon("material/keyboard_arrow_right");
-                    } else {
-                        elem.style.setProperty("--expander-height", `auto`);
-                        elem.classList.add("mg-expanded");
-                        icon.setIcon("material/keyboard_arrow_down");
-                    }
-                } else {
-                    elem.style.setProperty("--expander-height", oldTargetHeight);
-                    if (oldState != null && oldState) {
-                        elem.classList.add("mg-expanded");
-                    }
+                if (label) {
+                    resizeObserver.observe(label);
+                    setExpanderChevron(elem, elem.classList.contains("mg-expanded"));
                 }
             });
 
